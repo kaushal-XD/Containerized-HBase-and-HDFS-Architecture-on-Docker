@@ -1,6 +1,7 @@
 import happybase
 import time
 import random
+from metrics_pusher import push_write_metrics  # <-- NEW: Import our bridge
 
 connection = happybase.Connection('localhost', port=9090)
 table = connection.table('telecom_logs')
@@ -31,10 +32,19 @@ for i in range(TOTAL_ROWS):
     
     batch.put(row_key, data)
     
-    # Progress indicator
+    # Progress indicator & Metrics Push
     if (i + 1) % 100000 == 0:
         elapsed = time.perf_counter() - start_time
+        current_throughput = (i + 1) / elapsed
         print(f"Inserted {i + 1:,} rows... ({elapsed:.2f} seconds elapsed)")
+        
+        # <-- NEW: Push live data to Grafana every 100k rows
+        push_write_metrics(
+            job_name='hbase_write',
+            rows_per_sec=current_throughput,
+            batch_size=BATCH_SIZE,
+            total_rows=(i + 1)
+        )
 
 batch.send() # Flush any remaining in the buffer
 end_time = time.perf_counter()
@@ -45,5 +55,13 @@ throughput = TOTAL_ROWS / total_time
 print("\n--- INJECTION COMPLETE ---")
 print(f"Total Time: {total_time:.2f} seconds")
 print(f"Sustained Throughput: {throughput:.2f} rows/sec")
+
+# <-- NEW: Push final ending metrics
+push_write_metrics(
+    job_name='hbase_write', 
+    rows_per_sec=throughput, 
+    batch_size=BATCH_SIZE, 
+    total_rows=TOTAL_ROWS
+)
 
 connection.close()

@@ -54,6 +54,56 @@ services:
       - zookeeper
     networks:
       - hadoop-net
+  
+  hbase-regionserver:
+    image: dajobe/hbase
+    container_name: hbase-regionserver
+    command: /opt/hbase/bin/hbase regionserver start
+    ports:
+      - "16020:16020"
+      - "16031:16030"
+    volumes:
+      - ./hbase-site.xml:/opt/hbase/conf/hbase-site.xml
+    depends_on:
+      - hbase-master
+    networks:
+      - hadoop-net
+  
+  pushgateway:
+    image: prom/pushgateway:latest
+    container_name: pushgateway
+    ports:
+      - "9091:9091"
+    networks:
+      - hadoop-net
+
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: prometheus
+    ports:
+      - "9095:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml
+    networks:
+      - hadoop-net
+    depends_on:
+      - pushgateway
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: grafana
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_AUTH_ANONYMOUS_ENABLED=true
+      - GF_AUTH_ANONYMOUS_ORG_ROLE=Admin
+      - GF_SECURITY_ADMIN_PASSWORD=zoho2026
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning
+    networks:
+      - hadoop-net
+    depends_on:
+      - prometheus
 
 networks:
   hadoop-net:

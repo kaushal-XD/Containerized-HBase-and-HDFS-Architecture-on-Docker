@@ -84,3 +84,10 @@ results/
 *.log
 *.tmp
 *.temp
+
+# ─────────────────────────────────────────────
+# Personal / Planning Notes (not for GitHub)
+# ─────────────────────────────────────────────
+hbase_eval_plan*.md
+day-0_op.txt
+on-off steps.txt

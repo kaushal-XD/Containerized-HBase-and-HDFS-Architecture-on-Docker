@@ -3,6 +3,7 @@ import time
 import random
 import numpy as np
 from concurrent.futures import ThreadPoolExecutor
+from metrics_pusher import push_read_metrics  # <-- NEW: Import our bridge
 
 # 1. Create a Thread-Safe Connection Pool to the Thrift Server
 POOL_SIZE = 50 
@@ -39,6 +40,7 @@ def run_concurrency_test(threads):
 
     # 3. Calculate Enterprise Tail Latencies
     p50 = np.percentile(latencies, 50)
+    p95 = np.percentile(latencies, 95)       # <-- NEW: Required for Grafana
     p99 = np.percentile(latencies, 99)
     p99_9 = np.percentile(latencies, 99.9)   # The "Three Nines"
     p99_99 = np.percentile(latencies, 99.99) # The "Four Nines"
@@ -49,6 +51,17 @@ def run_concurrency_test(threads):
     print(f"p99 Latency : {p99:.2f} ms")
     print(f"p99.9 Latency: {p99_9:.2f} ms")
     print(f"p99.99 Latency: {p99_99:.2f} ms")
+
+    # <-- NEW: Push the latency stats to Grafana
+    push_read_metrics(
+        job_name='hbase_read',
+        reads_per_sec=throughput,
+        p50_ms=p50,
+        p95_ms=p95,
+        p99_ms=p99,
+        p9999_ms=p99_99,
+        threads=threads
+    )
 
 # Run the tests, scaling up the concurrency
 thread_levels = [1, 10, 50]
