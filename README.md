@@ -55,7 +55,7 @@ The evaluation covers the complete **write → read → scan → stress-test →
 │  └─────────────┘    │  Thrift Server │    └──────────────────────┘        │
 │                     │  (Port 9090)   │             │                      │
 │                     └────────────────┘    ┌────────┴────────┐             │
-│                            │             ▼                 ▼              │
+│                            │              ▼                 ▼              │
 │  ┌──────────────────┐      │      ┌──────────┐      ┌──────────┐         │
 │  │  HBase           │      │      │DataNode 1│      │DataNode 2│         │
 │  │  RegionServer    │──────┘      └──────────┘      └──────────┘         │
